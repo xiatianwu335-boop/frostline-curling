@@ -1,0 +1,42 @@
+name: Unzip package
+"on": workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract package to repository root
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -o frostline-curling.zip -d /tmp/pkg
+          rm -rf /tmp/pkg/__MACOSX
+          find /tmp/pkg -name .DS_Store -delete
+          count=$(find /tmp/pkg -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$count" -eq 1 ]; then
+            only=$(find /tmp/pkg -mindepth 1 -maxdepth 1)
+            if [ -d "$only" ] && [ -f "$only/README.md" ]; then
+              mv "$only" /tmp/pkg-root
+              rm -rf /tmp/pkg
+              mv /tmp/pkg-root /tmp/pkg
+            fi
+          fi
+          cp -a /tmp/pkg/. .
+          rm -f frostline-curling.zip
+          rm -f .github/workflows/unzip.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          find . -path ./.git -prune -o -type f -print | sort
+          test -f README.md
+          test -f main.ts
+          test -f LICENSE
+          test -f game/index.html
+          test -f vendor/makefun-game.ts
+          test "$(find screenshots -type f | wc -l)" -eq 4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Add Frostline Curling"
+          git push
